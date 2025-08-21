@@ -3,7 +3,9 @@ using LibraryLending.Application.UseCases.Loans.ReturnBook;
 using LibraryLending.Domain.Entities;
 using LibraryLending.Domain.Exceptions;
 using LibraryLending.Domain.Repositories;
+using LibraryLending.Domain.Services;
 using LibraryLending.Domain.ValueObjects;
+using MediatR;
 using Moq;
 
 namespace LibraryLending.Application.Tests.UseCases.Loans;
@@ -12,13 +14,21 @@ public class ReturnBookHandlerTests
 {
     private readonly Mock<ILoanRepository> _loanRepositoryMock;
     private readonly Mock<IBookRepository> _bookRepositoryMock;
+    private readonly Mock<IReservationService> _reservationServiceMock;
+    private readonly Mock<IMediator> _mediatorMock;
     private readonly ReturnBookHandler _handler;
 
     public ReturnBookHandlerTests()
     {
         _loanRepositoryMock = new Mock<ILoanRepository>();
         _bookRepositoryMock = new Mock<IBookRepository>();
-        _handler = new ReturnBookHandler(_loanRepositoryMock.Object, _bookRepositoryMock.Object);
+        _reservationServiceMock = new Mock<IReservationService>();
+        _mediatorMock = new Mock<IMediator>();
+        _handler = new ReturnBookHandler(
+            _loanRepositoryMock.Object, 
+            _bookRepositoryMock.Object,
+            _reservationServiceMock.Object,
+            _mediatorMock.Object);
     }
 
     [Fact]
@@ -38,8 +48,12 @@ public class ReturnBookHandlerTests
 
         _loanRepositoryMock.Setup(x => x.GetByIdAsync(loanId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(loan);
-        _bookRepositoryMock.Setup(x => x.GetByIdAsync(bookId, It.IsAny<CancellationToken>()))
+        _bookRepositoryMock.Setup(x => x.GetByIdAsync(loan.BookId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(book);
+        _reservationServiceMock.Setup(x => x.ProcessBookReturnAsync(loan.BookId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Hold?)null);
+        _reservationServiceMock.Setup(x => x.GetPendingEventsAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<LibraryLending.Domain.Events.IDomainEvent>());
 
         // Act
         await _handler.Handle(command, CancellationToken.None);
@@ -51,6 +65,7 @@ public class ReturnBookHandlerTests
         
         _loanRepositoryMock.Verify(x => x.UpdateAsync(loan, It.IsAny<CancellationToken>()), Times.Once);
         _bookRepositoryMock.Verify(x => x.UpdateAsync(book, It.IsAny<CancellationToken>()), Times.Once);
+        _reservationServiceMock.Verify(x => x.ProcessBookReturnAsync(loan.BookId, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -79,6 +94,7 @@ public class ReturnBookHandlerTests
         
         _loanRepositoryMock.Verify(x => x.UpdateAsync(It.IsAny<Loan>(), It.IsAny<CancellationToken>()), Times.Never);
         _bookRepositoryMock.Verify(x => x.UpdateAsync(It.IsAny<Book>(), It.IsAny<CancellationToken>()), Times.Never);
+        _reservationServiceMock.Verify(x => x.ProcessBookReturnAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]

@@ -64,6 +64,41 @@ public class ExceptionHandlingMiddleware
                 Status = (int)HttpStatusCode.Conflict,
                 Detail = exception.Message
             },
+            BookAlreadyAvailableException => new ProblemDetails
+            {
+                Type = "https://tools.ietf.org/html/rfc7231#section-6.5.8",
+                Title = "Book Already Available",
+                Status = (int)HttpStatusCode.Conflict,
+                Detail = exception.Message
+            },
+            PatronAlreadyHasReservationException => new ProblemDetails
+            {
+                Type = "https://tools.ietf.org/html/rfc7231#section-6.5.8",
+                Title = "Reservation Already Exists",
+                Status = (int)HttpStatusCode.Conflict,
+                Detail = exception.Message
+            },
+            HoldNotActiveException => new ProblemDetails
+            {
+                Type = "https://tools.ietf.org/html/rfc7231#section-6.5.8",
+                Title = "Hold Not Active",
+                Status = (int)HttpStatusCode.Conflict,
+                Detail = exception.Message
+            },
+            HoldExpiredException => new ProblemDetails
+            {
+                Type = "https://tools.ietf.org/html/rfc7231#section-6.5.8",
+                Title = "Hold Expired",
+                Status = (int)HttpStatusCode.Conflict,
+                Detail = exception.Message
+            },
+            NoActiveHoldException => new ProblemDetails
+            {
+                Type = "https://tools.ietf.org/html/rfc7231#section-6.5.8",
+                Title = "No Active Hold",
+                Status = (int)HttpStatusCode.Conflict,
+                Detail = exception.Message
+            },
             ArgumentException => new ProblemDetails
             {
                 Type = "https://tools.ietf.org/html/rfc7231#section-6.5.1",

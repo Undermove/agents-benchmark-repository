@@ -1,11 +1,15 @@
 using FluentValidation;
+using LibraryLending.Application.Services;
 using LibraryLending.Application.UseCases.Books.AddBook;
 using LibraryLending.Application.UseCases.Books.GetBooks;
 using LibraryLending.Application.UseCases.Loans.LoanBook;
 using LibraryLending.Application.UseCases.Loans.ReturnBook;
 using LibraryLending.Application.UseCases.Patrons.GetPatron;
 using LibraryLending.Application.UseCases.Patrons.RegisterPatron;
+using LibraryLending.Application.UseCases.Reservations.ReserveBook;
+using LibraryLending.Application.UseCases.Holds.ClaimHold;
 using LibraryLending.Domain.Repositories;
+using LibraryLending.Domain.Services;
 using LibraryLending.Infrastructure.Data;
 using LibraryLending.Infrastructure.Repositories;
 using LibraryLending.WebApi.Middleware;
@@ -33,6 +37,18 @@ builder.Services.AddDbContext<LibraryDbContext>(options =>
 builder.Services.AddScoped<IBookRepository, BookRepository>();
 builder.Services.AddScoped<IPatronRepository, PatronRepository>();
 builder.Services.AddScoped<ILoanRepository, LoanRepository>();
+builder.Services.AddScoped<IBookReservationRepository, BookReservationRepository>();
+builder.Services.AddScoped<IHoldRepository, HoldRepository>();
+builder.Services.AddScoped<IReservationHistoryRepository, ReservationHistoryRepository>();
+
+// Add domain services
+builder.Services.AddScoped<IReservationService, ReservationService>();
+
+// Add application services
+builder.Services.AddScoped<IHoldExpirationService, HoldExpirationService>();
+
+// Add background services
+builder.Services.AddHostedService<HoldExpirationBackgroundService>();
 
 var app = builder.Build();
 
