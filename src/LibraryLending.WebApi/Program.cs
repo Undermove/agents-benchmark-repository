@@ -1,4 +1,5 @@
 using FluentValidation;
+using LibraryLending.Application.Services;
 using LibraryLending.Application.UseCases.Books.AddBook;
 using LibraryLending.Application.UseCases.Books.GetBooks;
 using LibraryLending.Application.UseCases.Loans.LoanBook;
@@ -8,6 +9,7 @@ using LibraryLending.Application.UseCases.Patrons.RegisterPatron;
 using LibraryLending.Domain.Repositories;
 using LibraryLending.Infrastructure.Data;
 using LibraryLending.Infrastructure.Repositories;
+using LibraryLending.Infrastructure.Services;
 using LibraryLending.WebApi.Middleware;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -33,6 +35,16 @@ builder.Services.AddDbContext<LibraryDbContext>(options =>
 builder.Services.AddScoped<IBookRepository, BookRepository>();
 builder.Services.AddScoped<IPatronRepository, PatronRepository>();
 builder.Services.AddScoped<ILoanRepository, LoanRepository>();
+builder.Services.AddScoped<IOverdueNotificationRepository, OverdueNotificationRepository>();
+
+// Add services
+builder.Services.AddHttpClient<IEmailService, EmailService>(client =>
+{
+    client.BaseAddress = new Uri("http://localhost:8080");
+});
+
+// Add background service
+builder.Services.AddHostedService<OverdueNotificationBackgroundService>();
 
 var app = builder.Build();
 
@@ -85,3 +97,5 @@ static async Task SeedDataAsync(WebApplication app)
     
     await context.SaveChangesAsync();
 }
+
+public partial class Program { }
