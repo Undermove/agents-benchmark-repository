@@ -11,6 +11,7 @@ public class LibraryDbContext : DbContext
     public DbSet<Book> Books { get; set; } = null!;
     public DbSet<Patron> Patrons { get; set; } = null!;
     public DbSet<Loan> Loans { get; set; } = null!;
+    public DbSet<NotificationHistory> NotificationHistories { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -20,6 +21,7 @@ public class LibraryDbContext : DbContext
         modelBuilder.Entity<Book>().ToTable("books");
         modelBuilder.Entity<Patron>().ToTable("patrons");
         modelBuilder.Entity<Loan>().ToTable("loans");
+        modelBuilder.Entity<NotificationHistory>().ToTable("notification_histories");
 
         // Configure Book entity
         modelBuilder.Entity<Book>(entity =>
@@ -126,6 +128,55 @@ public class LibraryDbContext : DbContext
             entity.HasIndex(e => e.BookId);
             entity.HasIndex(e => e.PatronId);
             entity.HasIndex(e => new { e.PatronId, e.ReturnedAt });
+        });
+
+        // Configure NotificationHistory entity
+        modelBuilder.Entity<NotificationHistory>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+
+            entity.Property(e => e.LoanId)
+                .HasColumnName("loan_id")
+                .IsRequired();
+
+            entity.Property(e => e.PatronId)
+                .HasColumnName("patron_id")
+                .IsRequired();
+
+            entity.Property(e => e.CreatedAt)
+                .HasColumnName("created_at")
+                .IsRequired();
+
+            entity.Property(e => e.IsDelivered)
+                .HasColumnName("is_delivered")
+                .IsRequired();
+
+            entity.Property(e => e.DeliveredAt)
+                .HasColumnName("delivered_at");
+
+            entity.Property(e => e.FailureReason)
+                .HasColumnName("failure_reason")
+                .HasMaxLength(1000);
+
+            entity.Property(e => e.RetryCount)
+                .HasColumnName("retry_count")
+                .IsRequired();
+
+            // Configure relationships
+            entity.HasOne(e => e.Loan)
+                .WithMany()
+                .HasForeignKey(e => e.LoanId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(e => e.Patron)
+                .WithMany()
+                .HasForeignKey(e => e.PatronId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(e => e.LoanId).IsUnique();
+            entity.HasIndex(e => e.PatronId);
+            entity.HasIndex(e => e.IsDelivered);
         });
     }
 }

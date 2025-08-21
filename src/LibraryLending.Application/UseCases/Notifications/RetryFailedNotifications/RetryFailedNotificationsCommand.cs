@@ -1,0 +1,3 @@
+namespace LibraryLending.Application.UseCases.Notifications.RetryFailedNotifications;
+
+public record RetryFailedNotificationsCommand;
