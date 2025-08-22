@@ -1,4 +1,6 @@
 using FluentValidation;
+using LibraryLending.Application.Services;
+using LibraryLending.Application.Services.OverdueNotifications;
 using LibraryLending.Application.UseCases.Books.AddBook;
 using LibraryLending.Application.UseCases.Books.GetBooks;
 using LibraryLending.Application.UseCases.Loans.LoanBook;
@@ -8,6 +10,8 @@ using LibraryLending.Application.UseCases.Patrons.RegisterPatron;
 using LibraryLending.Domain.Repositories;
 using LibraryLending.Infrastructure.Data;
 using LibraryLending.Infrastructure.Repositories;
+using LibraryLending.Infrastructure.Services.Email;
+using LibraryLending.WebApi.Background;
 using LibraryLending.WebApi.Middleware;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -33,6 +37,17 @@ builder.Services.AddDbContext<LibraryDbContext>(options =>
 builder.Services.AddScoped<IBookRepository, BookRepository>();
 builder.Services.AddScoped<IPatronRepository, PatronRepository>();
 builder.Services.AddScoped<ILoanRepository, LoanRepository>();
+builder.Services.AddScoped<IOverdueNotificationRepository, OverdueNotificationRepository>();
+
+// Add infrastructure services
+builder.Services.AddScoped<IEmailSender, ConsoleEmailSender>();
+
+// Add application services
+builder.Services.AddScoped<IOverdueNotificationService, OverdueNotificationService>();
+
+// Background workers
+builder.Services.AddHostedService<DailyOverdueScanService>();
+builder.Services.AddHostedService<NotificationDispatcherService>();
 
 var app = builder.Build();
 
