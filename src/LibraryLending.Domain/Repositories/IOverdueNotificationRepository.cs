@@ -1,0 +1,15 @@
+using LibraryLending.Domain.Entities;
+
+namespace LibraryLending.Domain.Repositories;
+
+public interface IOverdueNotificationRepository
+{
+    Task<OverdueNotification?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<OverdueNotification?> GetByLoanIdAsync(Guid loanId, CancellationToken cancellationToken = default);
+    Task<IEnumerable<OverdueNotification>> GetPendingNotificationsAsync(CancellationToken cancellationToken = default);
+    Task<IEnumerable<OverdueNotification>> GetFailedNotificationsAsync(CancellationToken cancellationToken = default);
+    Task<IEnumerable<OverdueNotification>> GetNotificationsReadyForRetryAsync(CancellationToken cancellationToken = default);
+    Task AddAsync(OverdueNotification notification, CancellationToken cancellationToken = default);
+    Task UpdateAsync(OverdueNotification notification, CancellationToken cancellationToken = default);
+    Task<bool> ExistsForLoanAsync(Guid loanId, CancellationToken cancellationToken = default);
+}

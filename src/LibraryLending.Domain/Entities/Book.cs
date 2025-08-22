@@ -11,7 +11,7 @@ public class Book
     public string Author { get; private set; } = string.Empty;
     public int TotalCopies { get; private set; }
     public int AvailableCopies { get; private set; }
-    public byte[] RowVersion { get; private set; } = Array.Empty<byte>();
+    public byte[] RowVersion { get; private set; } = new byte[] { 0 };
 
     // EF Core constructor
     private Book() { }
@@ -33,6 +33,10 @@ public class Book
         Author = author.Trim();
         TotalCopies = totalCopies;
         AvailableCopies = totalCopies;
+    }
+
+    public Book(string title, string author, Isbn isbn) : this(isbn, title, author, 1)
+    {
     }
 
     public void LoanCopy()
