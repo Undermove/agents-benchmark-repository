@@ -1,0 +1,25 @@
+### Демонстрация работы системы уведомлений о просроченных книгах
+
+### 1. Получить список всех книг
+GET http://localhost:5000/api/books
+
+### 2. Получить список всех читателей
+GET http://localhost:5000/api/patrons
+
+### 3. Взять книгу (создать займ)
+POST http://localhost:5000/api/loans
+Content-Type: application/json
+
+{
+  "bookId": "{{bookId}}",
+  "patronId": "{{patronId}}"
+}
+
+### 4. Получить список активных займов для читателя
+GET http://localhost:5000/api/patrons/{{patronId}}/loans
+
+### 5. Запустить обработку просроченных уведомлений (для тестирования)
+POST http://localhost:5000/api/notifications/process-overdue
+
+### 6. Повторно запустить обработку (должно показать, что дубли не создаются)
+POST http://localhost:5000/api/notifications/process-overdue
