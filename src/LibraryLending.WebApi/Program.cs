@@ -85,3 +85,6 @@ static async Task SeedDataAsync(WebApplication app)
     
     await context.SaveChangesAsync();
 }
+
+// Expose Program class for WebApplicationFactory in E2E tests
+public partial class Program { }
