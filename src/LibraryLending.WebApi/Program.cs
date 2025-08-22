@@ -1,4 +1,5 @@
 using FluentValidation;
+using LibraryLending.Application.Services;
 using LibraryLending.Application.UseCases.Books.AddBook;
 using LibraryLending.Application.UseCases.Books.GetBooks;
 using LibraryLending.Application.UseCases.Loans.LoanBook;
@@ -6,8 +7,10 @@ using LibraryLending.Application.UseCases.Loans.ReturnBook;
 using LibraryLending.Application.UseCases.Patrons.GetPatron;
 using LibraryLending.Application.UseCases.Patrons.RegisterPatron;
 using LibraryLending.Domain.Repositories;
+using LibraryLending.Infrastructure.BackgroundServices;
 using LibraryLending.Infrastructure.Data;
 using LibraryLending.Infrastructure.Repositories;
+using LibraryLending.Infrastructure.Services;
 using LibraryLending.WebApi.Middleware;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -26,13 +29,31 @@ builder.Services.AddMediatR(typeof(RegisterPatronCommand).Assembly);
 builder.Services.AddValidatorsFromAssembly(typeof(RegisterPatronValidator).Assembly);
 
 // Add Entity Framework
-builder.Services.AddDbContext<LibraryDbContext>(options =>
-    options.UseInMemoryDatabase("LibraryLendingDb"));
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrEmpty(connectionString))
+{
+    builder.Services.AddDbContext<LibraryDbContext>(options =>
+        options.UseInMemoryDatabase("LibraryLendingDb"));
+}
+else
+{
+    builder.Services.AddDbContext<LibraryDbContext>(options =>
+        options.UseNpgsql(connectionString));
+}
 
 // Add repositories
 builder.Services.AddScoped<IBookRepository, BookRepository>();
 builder.Services.AddScoped<IPatronRepository, PatronRepository>();
 builder.Services.AddScoped<ILoanRepository, LoanRepository>();
+builder.Services.AddScoped<IOverdueNotificationRepository, OverdueNotificationRepository>();
+
+// Add notification services
+builder.Services.AddScoped<IOverdueNotificationService, OverdueNotificationService>();
+builder.Services.AddHttpClient<IEmailService, EmailService>();
+builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("EmailSettings"));
+
+// Add background service
+builder.Services.AddHostedService<OverdueNotificationBackgroundService>();
 
 var app = builder.Build();
 
@@ -44,6 +65,14 @@ if (app.Environment.IsDevelopment())
     
     // Seed data
     await SeedDataAsync(app);
+}
+
+if (app.Environment.IsEnvironment("Testing"))
+{
+    // Ensure database is created for tests but don't seed
+    using var scope = app.Services.CreateScope();
+    var context = scope.ServiceProvider.GetRequiredService<LibraryDbContext>();
+    await context.Database.EnsureCreatedAsync();
 }
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
@@ -85,3 +114,5 @@ static async Task SeedDataAsync(WebApplication app)
     
     await context.SaveChangesAsync();
 }
+
+public partial class Program { }
