@@ -32,4 +32,10 @@ public class Patron
     {
         Active = true;
     }
+
+    // For testing purposes only
+    internal void SetEmail(Email email)
+    {
+        Email = email;
+    }
 }
