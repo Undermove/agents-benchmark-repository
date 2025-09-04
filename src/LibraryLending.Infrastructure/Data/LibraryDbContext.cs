@@ -11,6 +11,7 @@ public class LibraryDbContext : DbContext
     public DbSet<Book> Books { get; set; } = null!;
     public DbSet<Patron> Patrons { get; set; } = null!;
     public DbSet<Loan> Loans { get; set; } = null!;
+    public DbSet<Notification> Notifications { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -20,6 +21,7 @@ public class LibraryDbContext : DbContext
         modelBuilder.Entity<Book>().ToTable("books");
         modelBuilder.Entity<Patron>().ToTable("patrons");
         modelBuilder.Entity<Loan>().ToTable("loans");
+        modelBuilder.Entity<Notification>().ToTable("notifications");
 
         // Configure Book entity
         modelBuilder.Entity<Book>(entity =>
@@ -126,6 +128,69 @@ public class LibraryDbContext : DbContext
             entity.HasIndex(e => e.BookId);
             entity.HasIndex(e => e.PatronId);
             entity.HasIndex(e => new { e.PatronId, e.ReturnedAt });
+        });
+
+        // Configure Notification entity
+        modelBuilder.Entity<Notification>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+
+            entity.Property(e => e.LoanId)
+                .HasColumnName("loan_id")
+                .IsRequired();
+
+            entity.Property(e => e.Email)
+                .HasColumnName("email")
+                .HasMaxLength(320)
+                .IsRequired()
+                .HasConversion(
+                    email => email.Value,
+                    value => Email.Create(value));
+
+            entity.Property(e => e.Subject)
+                .HasColumnName("subject")
+                .HasMaxLength(200)
+                .IsRequired();
+
+            entity.Property(e => e.Body)
+                .HasColumnName("body")
+                .HasMaxLength(2000)
+                .IsRequired();
+
+            entity.Property(e => e.Status)
+                .HasColumnName("status")
+                .IsRequired()
+                .HasConversion<int>();
+
+            entity.Property(e => e.AttemptCount)
+                .HasColumnName("attempt_count")
+                .IsRequired();
+
+            entity.Property(e => e.CreatedAt)
+                .HasColumnName("created_at")
+                .IsRequired();
+
+            entity.Property(e => e.SentAt)
+                .HasColumnName("sent_at");
+
+            entity.Property(e => e.NextRetryAt)
+                .HasColumnName("next_retry_at");
+
+            entity.Property(e => e.ErrorMessage)
+                .HasColumnName("error_message")
+                .HasMaxLength(1000);
+
+            // Configure relationships
+            entity.HasOne(e => e.Loan)
+                .WithMany()
+                .HasForeignKey(e => e.LoanId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(e => e.LoanId);
+            entity.HasIndex(e => e.Status);
+            entity.HasIndex(e => new { e.Status, e.NextRetryAt });
+            entity.HasIndex(e => e.CreatedAt);
         });
     }
 }
