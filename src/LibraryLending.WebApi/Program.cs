@@ -6,8 +6,11 @@ using LibraryLending.Application.UseCases.Loans.ReturnBook;
 using LibraryLending.Application.UseCases.Patrons.GetPatron;
 using LibraryLending.Application.UseCases.Patrons.RegisterPatron;
 using LibraryLending.Domain.Repositories;
+using LibraryLending.Domain.Services;
+using LibraryLending.Infrastructure.BackgroundServices;
 using LibraryLending.Infrastructure.Data;
 using LibraryLending.Infrastructure.Repositories;
+using LibraryLending.Infrastructure.Services;
 using LibraryLending.WebApi.Middleware;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -33,6 +36,13 @@ builder.Services.AddDbContext<LibraryDbContext>(options =>
 builder.Services.AddScoped<IBookRepository, BookRepository>();
 builder.Services.AddScoped<IPatronRepository, PatronRepository>();
 builder.Services.AddScoped<ILoanRepository, LoanRepository>();
+builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
+
+// Add services
+builder.Services.AddScoped<IEmailService, EmailService>();
+
+// Add background services
+builder.Services.AddHostedService<OverdueNotificationService>();
 
 var app = builder.Build();
 
@@ -76,12 +86,39 @@ static async Task SeedDataAsync(WebApplication app)
     
     if (!context.Patrons.Any())
     {
-        var patron = new LibraryLending.Domain.Entities.Patron(
+        var patron1 = new LibraryLending.Domain.Entities.Patron(
             "John Doe",
             LibraryLending.Domain.ValueObjects.Email.Create("john.doe@example.com"));
             
-        context.Patrons.Add(patron);
+        var patron2 = new LibraryLending.Domain.Entities.Patron(
+            "Jane Smith",
+            LibraryLending.Domain.ValueObjects.Email.Create("jane.smith@example.com"));
+            
+        context.Patrons.AddRange(patron1, patron2);
     }
     
     await context.SaveChangesAsync();
+    
+    // Add some overdue loans for testing
+    if (!context.Loans.Any())
+    {
+        var book = context.Books.First();
+        var patron = context.Patrons.First();
+        
+        // Create an overdue loan (loan started 20 days ago, due 6 days ago)
+        var overdueLoan = new LibraryLending.Domain.Entities.Loan(
+            book.Id,
+            patron.Id,
+            DateTime.UtcNow.AddDays(-20));
+        
+        // Use reflection to set the due date to make it overdue
+        var dueDateProperty = typeof(LibraryLending.Domain.Entities.Loan)
+            .GetProperty("DueAt")!;
+        dueDateProperty.SetValue(overdueLoan, DateTime.UtcNow.AddDays(-6));
+        
+        book.LoanCopy();
+        context.Loans.Add(overdueLoan);
+        
+        await context.SaveChangesAsync();
+    }
 }
