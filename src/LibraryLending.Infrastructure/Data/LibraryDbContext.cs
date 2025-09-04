@@ -1,4 +1,5 @@
 using LibraryLending.Domain.Entities;
+using LibraryLending.Domain.Entities.Notifications;
 using LibraryLending.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,6 +12,8 @@ public class LibraryDbContext : DbContext
     public DbSet<Book> Books { get; set; } = null!;
     public DbSet<Patron> Patrons { get; set; } = null!;
     public DbSet<Loan> Loans { get; set; } = null!;
+    public DbSet<OverdueNotification> OverdueNotifications { get; set; } = null!;
+    public DbSet<NotificationDeliveryAttempt> NotificationDeliveryAttempts { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -20,13 +23,15 @@ public class LibraryDbContext : DbContext
         modelBuilder.Entity<Book>().ToTable("books");
         modelBuilder.Entity<Patron>().ToTable("patrons");
         modelBuilder.Entity<Loan>().ToTable("loans");
+        modelBuilder.Entity<OverdueNotification>().ToTable("overdue_notifications");
+        modelBuilder.Entity<NotificationDeliveryAttempt>().ToTable("notification_delivery_attempts");
 
         // Configure Book entity
         modelBuilder.Entity<Book>(entity =>
         {
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Id).HasColumnName("id");
-            
+
             entity.Property(e => e.Isbn)
                 .HasColumnName("isbn")
                 .HasMaxLength(17)
@@ -126,6 +131,71 @@ public class LibraryDbContext : DbContext
             entity.HasIndex(e => e.BookId);
             entity.HasIndex(e => e.PatronId);
             entity.HasIndex(e => new { e.PatronId, e.ReturnedAt });
+        });
+
+        // Configure OverdueNotification entity
+        modelBuilder.Entity<OverdueNotification>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+
+            entity.Property(e => e.LoanId)
+                .HasColumnName("loan_id")
+                .IsRequired();
+
+            entity.Property(e => e.PatronId)
+                .HasColumnName("patron_id")
+                .IsRequired();
+
+            entity.Property(e => e.CreatedAt)
+                .HasColumnName("created_at")
+                .IsRequired();
+
+            entity.Property(e => e.Status)
+                .HasColumnName("status")
+                .IsRequired();
+
+            entity.Property(e => e.LastAttemptAt)
+                .HasColumnName("last_attempt_at");
+
+            entity.Property(e => e.Attempts)
+                .HasColumnName("attempts")
+                .IsRequired();
+
+            entity.Property(e => e.DeliveredAt)
+                .HasColumnName("delivered_at");
+
+            entity.HasIndex(e => e.LoanId).IsUnique();
+            entity.HasIndex(e => e.Status);
+        });
+
+        // Configure NotificationDeliveryAttempt entity
+        modelBuilder.Entity<NotificationDeliveryAttempt>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+
+            entity.Property(e => e.NotificationId)
+                .HasColumnName("notification_id")
+                .IsRequired();
+
+            entity.Property(e => e.AttemptedAt)
+                .HasColumnName("attempted_at")
+                .IsRequired();
+
+            entity.Property(e => e.Success)
+                .HasColumnName("success")
+                .IsRequired();
+
+            entity.Property(e => e.ErrorMessage)
+                .HasColumnName("error_message");
+
+            entity.HasIndex(e => e.NotificationId);
+
+            entity.HasOne<OverdueNotification>()
+                .WithMany()
+                .HasForeignKey(e => e.NotificationId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }
