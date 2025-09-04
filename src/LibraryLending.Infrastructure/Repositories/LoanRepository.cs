@@ -32,6 +32,16 @@ public class LoanRepository : ILoanRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IEnumerable<Loan>> GetActiveLoansAsync(CancellationToken cancellationToken = default)
+    {
+        return await _context.Loans
+            .Include(l => l.Book)
+            .Include(l => l.Patron)
+            .Where(l => l.ReturnedAt == null)
+            .OrderBy(l => l.DueAt)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task AddAsync(Loan loan, CancellationToken cancellationToken = default)
     {
         _context.Loans.Add(loan);

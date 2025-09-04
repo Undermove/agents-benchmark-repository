@@ -6,8 +6,11 @@ using LibraryLending.Application.UseCases.Loans.ReturnBook;
 using LibraryLending.Application.UseCases.Patrons.GetPatron;
 using LibraryLending.Application.UseCases.Patrons.RegisterPatron;
 using LibraryLending.Domain.Repositories;
+using LibraryLending.Domain.Services;
 using LibraryLending.Infrastructure.Data;
 using LibraryLending.Infrastructure.Repositories;
+using LibraryLending.Infrastructure.Services;
+using LibraryLending.WebApi.BackgroundServices;
 using LibraryLending.WebApi.Middleware;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -33,6 +36,26 @@ builder.Services.AddDbContext<LibraryDbContext>(options =>
 builder.Services.AddScoped<IBookRepository, BookRepository>();
 builder.Services.AddScoped<IPatronRepository, PatronRepository>();
 builder.Services.AddScoped<ILoanRepository, LoanRepository>();
+builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
+
+// Add email service
+builder.Services.AddSingleton(new EmailServiceConfiguration
+{
+    IsTestMode = builder.Environment.IsDevelopment(),
+    ShouldFailInTestMode = false,
+    TestModeDelayMs = 50,
+    TestModeFailureRate = 0.0
+});
+builder.Services.AddScoped<IEmailService, EmailService>();
+
+// Add background service
+builder.Services.AddSingleton(new OverdueNotificationServiceConfiguration
+{
+    CheckInterval = TimeSpan.FromMinutes(30),
+    ErrorRetryDelay = TimeSpan.FromMinutes(5),
+    Enabled = true
+});
+builder.Services.AddHostedService<OverdueNotificationService>();
 
 var app = builder.Build();
 
