@@ -23,3 +23,15 @@ public class PatronEmailAlreadyExistsException : DomainException
     public PatronEmailAlreadyExistsException(string email) 
         : base($"A patron with email {email} already exists.") { }
 }
+
+public class NotificationAlreadySentException : DomainException
+{
+    public NotificationAlreadySentException() 
+        : base("Notification is already marked as sent.") { }
+}
+
+public class NotificationCancelledException : DomainException
+{
+    public NotificationCancelledException(string operation) 
+        : base($"Cannot {operation} cancelled notification.") { }
+}
